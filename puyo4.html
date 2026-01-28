@@ -41,7 +41,25 @@
             font-size: 12px;
         }
 
-        #status { margin-bottom: 5px; color: #ffeb3b; min-height: 20px; font-weight: bold;}
+        /* 通常ステータス（連鎖数など） */
+        #status { 
+            color: #ffeb3b; 
+            min-height: 20px; 
+            font-weight: bold;
+            width: 270px;
+            text-align: center;
+        }
+
+        /* 練習モード用ステータス（課題表示など） */
+        #practice-status {
+            margin-bottom: 5px;
+            color: #00e676; /* 明るい緑 */
+            min-height: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            width: 270px;
+            text-align: center;
+        }
         
         #game-container {
             position: relative;
@@ -227,6 +245,49 @@
         }
         .btn-io-exec:active { background-color: #004D40; }
 
+        /* --- 設定フォームのスタイル --- */
+        .setting-group {
+            margin-bottom: 15px;
+            text-align: left;
+            background-color: #2a2a2a;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #444;
+        }
+        .setting-label {
+            font-size: 13px;
+            color: #ccc;
+            margin-bottom: 5px;
+            display: block;
+            border-bottom: 1px solid #444;
+            padding-bottom: 2px;
+        }
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 5px;
+        }
+        .setting-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .setting-input {
+            width: 40px; /* 少し狭く */
+            background-color: #444;
+            border: 1px solid #666;
+            color: white;
+            padding: 5px;
+            border-radius: 4px;
+            text-align: right;
+            font-size: 12px;
+        }
+        .unit-label {
+            font-size: 12px;
+            color: #aaa;
+        }
+
     </style>
 </head>
 <body>
@@ -237,8 +298,7 @@
     </div>
 
     <div id="status">Ready</div>
-    
-    <div id="game-container">
+    <div id="practice-status"></div> <div id="game-container">
         <canvas id="canvas" width="270" height="416"></canvas>
     </div>
 
@@ -279,8 +339,8 @@
                 <h3>配色設定</h3>
                 <p style="font-size: 12px; color:#aaa;">現在の設定を変更します</p>
                 <div class="menu-grid">
-                    <button id="btn-mode-random" class="menu-item selected">ランダム</button>
-                    <button id="btn-mode-bag" class="menu-item">32手均等</button>
+                    <button id="btn-mode-bag" class="menu-item selected">32手均等</button>
+                    <button id="btn-mode-random" class="menu-item">ランダム</button>
                 </div>
                 <div style="margin-top:20px;">
                     <button class="btn-back" onclick="showMainView()">戻る</button>
@@ -308,7 +368,8 @@
                 <p style="font-size: 12px; color:#aaa;">モードを選択してください</p>
                 <div class="menu-grid">
                     <button id="btn-practice-response" class="menu-item">対応練習</button>
-                    <button id="btn-practice-2" class="menu-item">仮 2</button>
+                    <button id="btn-practice-settings" class="menu-item">対応練習設定</button>
+                    
                     <button id="btn-practice-3" class="menu-item">仮 3</button>
                     <button id="btn-practice-4" class="menu-item">仮 4</button>
                     <button id="btn-practice-5" class="menu-item">仮 5</button>
@@ -319,6 +380,63 @@
                 </div>
             </div>
 
+            <div id="menu-view-practice-settings" class="menu-view">
+                <h3>対応練習設定</h3>
+                
+                <div class="setting-group">
+                    <label class="setting-label">スタートライン</label>
+                    <div class="setting-row">
+                        <span class="unit-label">開始目安:</span>
+                        <div class="setting-input-wrapper">
+                            <input type="number" id="pset-start-puyos" class="setting-input" value="30" min="0" max="100">
+                            <span class="unit-label">個 設置後</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label class="setting-label">副砲 (小〜中連鎖)</label>
+                    <div class="setting-row">
+                        <div class="setting-input-wrapper">
+                            <span class="unit-label">連鎖:</span>
+                            <input type="number" id="pset-mid-min" class="setting-input" value="1" min="1" max="5">
+                            <span style="font-size:12px;">～</span>
+                            <input type="number" id="pset-mid-max" class="setting-input" value="4" min="1" max="5">
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div class="setting-input-wrapper">
+                            <span class="unit-label">確率:</span>
+                            <input type="number" id="pset-mid-prob" class="setting-input" value="10" min="0" max="100">
+                            <span class="unit-label">%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label class="setting-label">本線 (大連鎖)</label>
+                    <div class="setting-row">
+                        <div class="setting-input-wrapper">
+                            <span class="unit-label">連鎖:</span>
+                            <input type="number" id="pset-main-min" class="setting-input" value="10" min="1" max="19">
+                            <span style="font-size:12px;">～</span>
+                            <input type="number" id="pset-main-max" class="setting-input" value="14" min="1" max="19">
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div class="setting-input-wrapper">
+                            <span class="unit-label">確率:</span>
+                            <input type="number" id="pset-main-prob" class="setting-input" value="5" min="0" max="100">
+                            <span class="unit-label">%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top:20px;">
+                    <button class="btn-back" onclick="showPracticeView()">戻る</button>
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -326,6 +444,7 @@
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const statusEl = document.getElementById('status');
+    const practiceStatusEl = document.getElementById('practice-status'); // 練習用ステータス
 
     // 定数
     // y=0: 13段目(幽霊/Ghost), y=1~12: 通常フィールド(Visible)
@@ -363,6 +482,19 @@
     
     // 練習モードフラグ
     let isResponsePractice = false; // 対応練習モードかどうか
+    let challengeTarget = 0; // 現在の課題（0なら課題なし）
+    let missCount = 0; // 失敗回数カウント
+
+    // 練習モード設定値 (初期値)
+    let pSettings = {
+        startLine: 30, 
+        midMin: 1,
+        midMax: 4,
+        midProb: 10,
+        mainMin: 10, 
+        mainMax: 14, 
+        mainProb: 5
+    };
 
     // シードと配色管理
     let currentSeed = 0;
@@ -379,9 +511,8 @@
     let score = 0; 
 
     // --- 配色ロジック用 ---
-    let distributionMode = 'random'; 
+    let distributionMode = 'equal32'; // デフォルトを32手均等に変更
 
-    // --- 擬似乱数生成器 ---
     function xorshift(seed) {
         let x = seed;
         return function() {
@@ -416,8 +547,14 @@
         isAnimating = false;
         isGameOver = false;
         
-        // モードフラグのリセット
-        isResponsePractice = false;
+        // リセット時は練習モードの状態は維持するが、課題内容はリセットする
+        challengeTarget = 0;
+        missCount = 0;
+        if (isResponsePractice) {
+            practiceStatusEl.textContent = "対応練習: ON";
+        } else {
+            practiceStatusEl.textContent = "";
+        }
 
         historyStack = [];
         redoStack = [];
@@ -483,9 +620,7 @@
 
     function undo() {
         if (isAnimating || historyStack.length === 0) return;
-        
         isGameOver = false;
-
         redoStack.push(createCurrentState());
         const state = historyStack.pop();
         restoreState(state);
@@ -494,9 +629,7 @@
 
     function redo() {
         if (isAnimating || redoStack.length === 0) return;
-        
         isGameOver = false;
-
         historyStack.push(createCurrentState());
         const state = redoStack.pop();
         restoreState(state);
@@ -510,10 +643,8 @@
         moveLog = state.moveLog;
         chainCount = state.chainCount;
         score = state.score;
-        
         nextPuyo = getPuyoPair(turnIndex + 1);
         next2Puyo = getPuyoPair(turnIndex + 2);
-        
         draw();
     }
 
@@ -523,9 +654,7 @@
         next2Puyo = getPuyoPair(turnIndex + 2);
 
         activePuyo = {
-            x: 2,
-            y: 1, 
-            rot: 0, 
+            x: 2, y: 1, rot: 0, 
             mainColor: currentData.mainColor,
             subColor: currentData.subColor
         };
@@ -542,7 +671,6 @@
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // --- メインフィールド ---
         for(let y=0; y<ROWS; y++) {
             for(let x=0; x<COLS; x++) {
                 if(grid[y][x] !== 0) {
@@ -551,7 +679,6 @@
             }
         }
 
-        // 操作ぷよ
         if(activePuyo && !isAnimating) {
             let ghostY = activePuyo.y;
             while (isValid(activePuyo.x, ghostY + 1, activePuyo.rot)) {
@@ -563,7 +690,6 @@
             drawPuyoSet(activePuyo.x, activePuyo.y, activePuyo.rot, activePuyo.mainColor, activePuyo.subColor, 1.0);
         }
 
-        // 罫線
         ctx.strokeStyle = '#333';
         ctx.lineWidth = 1;
         for(let y=0; y<=ROWS; y++) {
@@ -572,11 +698,9 @@
         for(let x=0; x<=COLS; x++) {
             ctx.beginPath(); ctx.moveTo(x*BLOCK_SIZE, 0); ctx.lineTo(x*BLOCK_SIZE, canvas.height); ctx.stroke();
         }
-        // 13段目(index 0)と12段目(index 1)の境目を強調表示
         ctx.strokeStyle = '#d32f2f';
         ctx.beginPath(); ctx.moveTo(0, BLOCK_SIZE); ctx.lineTo(COLS*BLOCK_SIZE, BLOCK_SIZE); ctx.stroke();
 
-        // --- サイドバー ---
         const sidebarX = COLS * BLOCK_SIZE;
         ctx.fillStyle = '#1a1a1a';
         ctx.fillRect(sidebarX, 0, SIDEBAR_WIDTH, canvas.height);
@@ -585,14 +709,12 @@
         ctx.font = "12px Arial";
         ctx.textAlign = "center";
 
-        // 手数表示
         ctx.fillStyle = '#aaa';
         ctx.fillText("TURN", sidebarX + SIDEBAR_WIDTH/2, 25);
         ctx.fillStyle = '#fff';
         ctx.font = "16px Arial";
         ctx.fillText(turnIndex + 1, sidebarX + SIDEBAR_WIDTH/2, 45);
 
-        // NEXT
         ctx.fillStyle = '#fff';
         ctx.font = "12px Arial";
         ctx.fillText("NEXT", sidebarX + SIDEBAR_WIDTH/2, 80);
@@ -601,14 +723,12 @@
             drawPreviewPuyo(sidebarX + SIDEBAR_WIDTH/2, 100 + BLOCK_SIZE, nextPuyo.mainColor);
         }
 
-        // NEXT 2
         ctx.fillText("NEXT 2", sidebarX + SIDEBAR_WIDTH/2, 180);
         if (next2Puyo) {
             drawPreviewPuyo(sidebarX + SIDEBAR_WIDTH/2, 200, next2Puyo.subColor);
             drawPreviewPuyo(sidebarX + SIDEBAR_WIDTH/2, 200 + BLOCK_SIZE, next2Puyo.mainColor);
         }
         
-        // スコア表示
         ctx.fillStyle = '#aaa';
         ctx.fillText("SCORE", sidebarX + SIDEBAR_WIDTH/2, 280);
         ctx.fillStyle = '#fff';
@@ -732,6 +852,22 @@
         return true;
     }
 
+    // ぷよ数をカウントする関数
+    function countPuyos() {
+        let count = 0;
+        for (let y = 1; y < ROWS; y++) { // y=0 はゴーストなので除外
+            for (let x = 0; x < COLS; x++) {
+                if (grid[y][x] !== 0) count++;
+            }
+        }
+        return count;
+    }
+
+    // ランダム整数生成 (min〜max)
+    function getRandomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
     function placePuyo() {
         moveLog.push({x: activePuyo.x, rot: activePuyo.rot});
 
@@ -748,17 +884,34 @@
         isAnimating = true;
         activePuyo = null;
         
-        // --- 対応練習モードのロジック ---
-        if (isResponsePractice) {
-            // 5%の確率で課題を出題
-            if (Math.random() < 0.05) {
-                const targetChain = Math.floor(Math.random() * 10) + 1;
-                // アラートで通知（ユーザーに気づかせるため）
-                alert(`【対応練習】\n敵から${targetChain}連鎖が来ます！\n${targetChain}連鎖以上で対応してください！`);
-                statusEl.textContent = `課題: ${targetChain}連鎖以上打て！`;
+        // --- 対応練習モードのロジック (改修版) ---
+        if (isResponsePractice && challengeTarget === 0) {
+            // スタートラインチェック
+            const currentCount = countPuyos();
+            if (currentCount >= pSettings.startLine) {
+                
+                let target = 0;
+
+                // 1. 副砲の抽選
+                if (Math.random() * 100 < pSettings.midProb) {
+                    target = getRandomInt(pSettings.midMin, pSettings.midMax);
+                }
+
+                // 2. 本線の抽選 (当選すれば上書き)
+                if (Math.random() * 100 < pSettings.mainProb) {
+                    target = getRandomInt(pSettings.mainMin, pSettings.mainMax);
+                }
+
+                // 課題が設定されたら発動
+                if (target > 0) {
+                    challengeTarget = target;
+                    missCount = 0; 
+                    alert(`【対応練習】\n敵から${challengeTarget}連鎖が来ます！\n${challengeTarget}連鎖以上で対応してください！`);
+                    practiceStatusEl.textContent = `★課題: ${challengeTarget}連鎖以上打て！`;
+                }
             }
         }
-        // ------------------------------
+        // ----------------------------------------
         
         turnIndex++; 
 
@@ -832,19 +985,37 @@
             let stepScore = totalCleared * totalBonus * 10;
             score += stepScore;
             
-            // 対応練習時のステータス維持も考慮して表示
-            if (statusEl.textContent.startsWith("課題")) {
-                 // 課題表示中は連鎖数を追記する形にするか、あるいは連鎖中は連鎖表示を優先するか
-                 // ここでは連鎖表示を優先
-                 statusEl.textContent = chainCount + " 連鎖! (" + stepScore + ")";
-            } else {
-                 statusEl.textContent = chainCount + " 連鎖! (" + stepScore + ")";
-            }
+            // 通常ステータスのみ更新
+            statusEl.textContent = chainCount + " 連鎖! (" + stepScore + ")";
             
             groupsToRemove.forEach(p => grid[p.y][p.x] = 0);
             draw();
             setTimeout(applyGravity, 400);
         } else {
+            // --- 連鎖終了（または消去なし） ---
+            
+            // 課題判定ロジック
+            if (isResponsePractice && challengeTarget > 0) {
+                if (chainCount > 0) {
+                    if (chainCount >= challengeTarget) {
+                        // 成功
+                        practiceStatusEl.textContent = `成功！ (${chainCount}連鎖) 次の課題へ`;
+                        challengeTarget = 0; 
+                        missCount = 0;
+                    } else {
+                        // ミス (課題未満)
+                        missCount++;
+                        if (missCount >= 3) {
+                            practiceStatusEl.textContent = `失敗... (${chainCount}連鎖で3回ミス) 次の課題へ`;
+                            challengeTarget = 0; 
+                            missCount = 0;
+                        } else {
+                            practiceStatusEl.textContent = `不足... (${chainCount}/${challengeTarget}) 残りミス${3 - missCount}回`;
+                        }
+                    }
+                }
+            }
+            
             isAnimating = false;
             chainCount = 0;
             spawnPuyo();
@@ -1053,6 +1224,8 @@
     const viewColor = document.getElementById('menu-view-color');
     const viewEdit = document.getElementById('menu-view-edit');
     const viewPractice = document.getElementById('menu-view-practice'); 
+    const viewPracticeSettings = document.getElementById('menu-view-practice-settings'); // 新規追加
+
     
     document.getElementById('btn-menu-open').addEventListener('click', () => {
         menuOverlay.classList.add('visible');
@@ -1070,18 +1243,21 @@
         viewColor.classList.remove('active');
         viewEdit.classList.remove('active');
         viewPractice.classList.remove('active'); 
+        viewPracticeSettings.classList.remove('active');
     };
     window.showColorView = function() {
         viewMain.classList.remove('active');
         viewColor.classList.add('active');
         viewEdit.classList.remove('active');
         viewPractice.classList.remove('active');
+        viewPracticeSettings.classList.remove('active');
     };
     window.showEditView = function() {
         viewMain.classList.remove('active');
         viewColor.classList.remove('active');
         viewEdit.classList.add('active');
         viewPractice.classList.remove('active');
+        viewPracticeSettings.classList.remove('active');
         document.getElementById('io-text-export').value = exportString();
     }
     window.showPracticeView = function() {
@@ -1089,24 +1265,59 @@
         viewColor.classList.remove('active');
         viewEdit.classList.remove('active');
         viewPractice.classList.add('active');
+        viewPracticeSettings.classList.remove('active');
+    }
+    // 設定画面表示
+    window.showPracticeSettingsView = function() {
+        viewMain.classList.remove('active');
+        viewColor.classList.remove('active');
+        viewEdit.classList.remove('active');
+        viewPractice.classList.remove('active');
+        viewPracticeSettings.classList.add('active');
     }
 
     document.getElementById('btn-menu-color').addEventListener('click', showColorView);
     document.getElementById('btn-menu-edit').addEventListener('click', showEditView);
     document.getElementById('btn-menu-practice').addEventListener('click', showPracticeView); 
+    document.getElementById('btn-practice-settings').addEventListener('click', showPracticeSettingsView); // 新規追加
+
+    // 設定値の入力ハンドリング (UIのみ、変数は更新)
+    document.getElementById('pset-start-puyos').addEventListener('change', (e) => pSettings.startLine = parseInt(e.target.value));
+    document.getElementById('pset-mid-min').addEventListener('change', (e) => pSettings.midMin = parseInt(e.target.value));
+    document.getElementById('pset-mid-max').addEventListener('change', (e) => pSettings.midMax = parseInt(e.target.value));
+    document.getElementById('pset-mid-prob').addEventListener('change', (e) => pSettings.midProb = parseInt(e.target.value));
+    document.getElementById('pset-main-min').addEventListener('change', (e) => pSettings.mainMin = parseInt(e.target.value));
+    document.getElementById('pset-main-max').addEventListener('change', (e) => pSettings.mainMax = parseInt(e.target.value));
+    document.getElementById('pset-main-prob').addEventListener('change', (e) => pSettings.mainProb = parseInt(e.target.value));
+
 
     // --- 練習モードボタン ---
-    // 対応練習
-    document.getElementById('btn-practice-response').addEventListener('click', () => {
-        if(confirm('対応練習モードを開始しますか？\n（通常モードに戻るにはリセットしてください）')) {
-            init(null); // リセット
-            isResponsePractice = true; // モード有効化
-            menuOverlay.classList.remove('visible');
-            statusEl.textContent = "対応練習スタート";
+    // 対応練習 (Toggle仕様)
+    const btnResponse = document.getElementById('btn-practice-response');
+    btnResponse.addEventListener('click', () => {
+        if (isResponsePractice) {
+            // ON -> OFF
+            isResponsePractice = false;
+            challengeTarget = 0;
+            missCount = 0;
+            practiceStatusEl.textContent = "";
+            btnResponse.classList.remove('selected');
+            alert("対応練習モードを終了しました");
+        } else {
+            // OFF -> ON
+            if(confirm('対応練習モードを開始しますか？\n（盤面はリセットされます）')) {
+                init(null); // リセット
+                isResponsePractice = true; // モード有効化
+                challengeTarget = 0;
+                missCount = 0;
+                practiceStatusEl.textContent = "対応練習: ON";
+                btnResponse.classList.add('selected');
+                menuOverlay.classList.remove('visible');
+            }
         }
     });
 
-    for(let i=2; i<=6; i++) {
+    for(let i=3; i<=6; i++) {
         document.getElementById(`btn-practice-${i}`).addEventListener('click', () => {
             alert(`仮 ${i} が押されました（機能未実装）`);
         });
