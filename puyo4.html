@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ぷよシミュレータ</title>
+    <style>
+        body {
+            background-color: #222;
+            color: white;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            font-family: sans-serif;
+            touch-action: manipulation;
+            padding-bottom: 20px;
+        }
+        
+        /* ヘッダーエリア */
+        #header-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 270px;
+            margin-top: 10px;
+            margin-bottom: 5px;
+        }
+        h2 { margin: 0; font-size: 16px; }
+
+        /* MENUボタン */
+        #btn-menu-open {
+            background-color: #555;
+            border: 1px solid #888;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        #status { margin-bottom: 5px; color: #ffeb3b; min-height: 20px; font-weight: bold;}
+        
+        #game-container {
+            position: relative;
+            border: 4px solid #555;
+            background-color: #000;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        canvas { display: block; }
+
+        /* 操作ボタンエリア */
+        #controls {
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 60px 60px;
+            gap: 8px;
+            width: 270px;
+            flex-shrink: 0;
+        }
+        .btn {
+            background-color: #444;
+            border: 2px solid #777;
+            border-radius: 8px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            cursor: pointer;
+            touch-action: none;
+        }
+        .btn:active { background-color: #666; transform: translateY(2px); }
+        
+        /* 左上の戻る・進むエリア */
+        #undo-redo-box {
+            grid-column: 1; 
+            grid-row: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .sub-btn {
+            background-color: #555;
+            border: 1px solid #999;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            cursor: pointer;
+            border-radius: 5px;
+            flex: 1; /* 上下均等割 */
+        }
+        .sub-btn:active { background-color: #777; }
+
+        /* 回転ボタン */
+        #btn-rot-ccw { grid-column: 2; grid-row: 1; background-color: #d32f2f; border-color: #ff5252; } /* 逆回転（真ん中上） */
+        #btn-rot-cw  { grid-column: 3; grid-row: 1; background-color: #d32f2f; border-color: #ff5252; } /* 右回転（右上） */
+        
+        /* 移動ボタン */
+        #btn-left  { grid-column: 1; grid-row: 2; }
+        #btn-down  { grid-column: 2; grid-row: 2; border-color: #ffeb3b; color: #ffeb3b; }
+        #btn-right { grid-column: 3; grid-row: 2; }
+
+        /* --- メニューオーバーレイ --- */
+        #menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        #menu-overlay.visible {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        #menu-box {
+            background-color: #333;
+            border: 2px solid #777;
+            border-radius: 10px;
+            padding: 20px;
+            width: 280px;
+            max-height: 90vh;
+            overflow-y: auto;
+            text-align: center;
+        }
+        #menu-box h3 { margin-top: 0; color: #fff; border-bottom: 1px solid #555; padding-bottom: 10px; }
+        #menu-box h4 { margin: 15px 0 5px 0; color: #ddd; font-size: 14px; text-align: left; }
+
+        .menu-view { display: none; }
+        .menu-view.active { display: block; }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .menu-item {
+            background-color: #444;
+            border: 1px solid #888;
+            color: #fff;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .menu-item:active { background-color: #666; }
+        
+        #btn-menu-reset {
+            border-color: #ffb74d;
+            color: #ffb74d;
+        }
+
+        .menu-item.selected {
+            background-color: #2196F3;
+            border-color: #64B5F6;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .btn-close {
+            background-color: #d32f2f;
+            border: 1px solid #ff5252;
+            color: white;
+            padding: 10px 30px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .btn-back {
+            background-color: #555;
+            border: 1px solid #777;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 10px;
+            margin-right: 10px;
+        }
+
+        /* --- 入出力エリアのスタイル --- */
+        .io-area {
+            width: 100%;
+            height: 60px;
+            background-color: #222;
+            color: #fff;
+            border: 1px solid #666;
+            border-radius: 4px;
+            padding: 5px;
+            box-sizing: border-box;
+            resize: vertical;
+            font-family: monospace;
+            font-size: 11px;
+            word-break: break-all;
+        }
+        .btn-io-exec {
+            width: 100%;
+            background-color: #00796B;
+            border: 1px solid #009688;
+            color: white;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .btn-io-exec:active { background-color: #004D40; }
+
+    </style>
+</head>
+<body>
+
+    <div id="header-area">
+        <h2>ぷよシミュレータ</h2>
+        <button id="btn-menu-open">MENU ≡</button>
+    </div>
+
+    <div id="status">Ready</div>
+    
+    <div id="game-container">
+        <canvas id="canvas" width="270" height="416"></canvas>
+    </div>
+
+    <div id="controls">
+        <div id="undo-redo-box">
+            <div id="btn-undo" class="sub-btn">戻る</div>
+            <div id="btn-redo" class="sub-btn">進む</div>
+        </div>
+
+        <div id="btn-rot-ccw" class="btn">↺</div>
+
+        <div id="btn-rot-cw" class="btn">↻</div>
+        
+        <div id="btn-left" class="btn">←</div>
+        <div id="btn-down" class="btn">⇓</div>
+        <div id="btn-right" class="btn">→</div>
+    </div>
+
+    <div id="menu-overlay">
+        <div id="menu-box">
+            
+            <div id="menu-view-main" class="menu-view active">
+                <h3>メニュー</h3>
+                <div class="menu-grid">
+                    <button id="btn-menu-color" class="menu-item">配色変更</button>
+                    <button id="btn-menu-reset" class="menu-item">リセット</button>
+                    
+                    <button id="btn-menu-edit" class="menu-item">✏️ 詳細/編集</button>
+                    <button id="btn-menu-practice" class="menu-item">練習モード</button>
+                    
+                    <button class="menu-item">仮 E</button>
+                    <button class="menu-item">仮 F</button>
+                </div>
+                <button id="btn-menu-close" class="btn-close">閉じる</button>
+            </div>
+
+            <div id="menu-view-color" class="menu-view">
+                <h3>配色設定</h3>
+                <p style="font-size: 12px; color:#aaa;">現在の設定を変更します</p>
+                <div class="menu-grid">
+                    <button id="btn-mode-random" class="menu-item selected">ランダム</button>
+                    <button id="btn-mode-bag" class="menu-item">32手均等</button>
+                </div>
+                <div style="margin-top:20px;">
+                    <button class="btn-back" onclick="showMainView()">戻る</button>
+                </div>
+            </div>
+
+            <div id="menu-view-edit" class="menu-view">
+                <h3>詳細 / 入出力</h3>
+                
+                <h4>インポート（入力）</h4>
+                <textarea id="io-text-import" class="io-area" placeholder="ここにコードを貼り付け"></textarea>
+                <button id="btn-exec-import" class="btn-io-exec">インポート</button>
+
+                <h4>エクスポート（出力）</h4>
+                <textarea id="io-text-export" class="io-area" readonly placeholder="出力結果がここに表示されます"></textarea>
+                <button id="btn-exec-export" class="btn-io-exec">エクスポート</button>
+
+                <div style="margin-top:20px;">
+                    <button class="btn-back" onclick="showMainView()">戻る</button>
+                </div>
+            </div>
+
+            <div id="menu-view-practice" class="menu-view">
+                <h3>練習モード</h3>
+                <p style="font-size: 12px; color:#aaa;">モードを選択してください</p>
+                <div class="menu-grid">
+                    <button id="btn-practice-response" class="menu-item">対応練習</button>
+                    <button id="btn-practice-2" class="menu-item">仮 2</button>
+                    <button id="btn-practice-3" class="menu-item">仮 3</button>
+                    <button id="btn-practice-4" class="menu-item">仮 4</button>
+                    <button id="btn-practice-5" class="menu-item">仮 5</button>
+                    <button id="btn-practice-6" class="menu-item">仮 6</button>
+                </div>
+                <div style="margin-top:20px;">
+                    <button class="btn-back" onclick="showMainView()">戻る</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('status');
+
+    // 定数
+    // y=0: 13段目(幽霊/Ghost), y=1~12: 通常フィールド(Visible)
+    const COLS = 6;
+    const ROWS = 13; 
+    const BLOCK_SIZE = 32; 
+    const COLORS = [null, '#F44336', '#4CAF50', '#2196F3', '#FFEB3B', '#9C27B0']; 
+    const SIDEBAR_WIDTH = 78;
+
+    // ボーナステーブル
+    const CHAIN_BONUS_TABLE = [0, 8, 16, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512];
+    
+    // 連結ボーナス
+    function getGroupBonus(num) {
+        if (num <= 4) return 0;
+        if (num == 5) return 2;
+        if (num == 6) return 3;
+        if (num == 7) return 4;
+        if (num == 8) return 5;
+        if (num == 9) return 6;
+        if (num == 10) return 7;
+        if (num >= 11) return 10;
+        return 0;
+    }
+
+    // 色数ボーナス
+    const COLOR_BONUS_TABLE = [0, 0, 3, 6, 12, 24];
+
+    // ゲーム状態
+    let grid = []; 
+    let activePuyo = null;
+    let nextPuyo = null;
+    let next2Puyo = null;
+    let isGameOver = false; 
+    
+    // 練習モードフラグ
+    let isResponsePractice = false; // 対応練習モードかどうか
+
+    // シードと配色管理
+    let currentSeed = 0;
+    let puyoSequence = []; 
+    let turnIndex = 0; 
+
+    // 履歴管理
+    let moveLog = []; 
+    let historyStack = [];
+    let redoStack = [];
+    
+    let isAnimating = false;
+    let chainCount = 0;
+    let score = 0; 
+
+    // --- 配色ロジック用 ---
+    let distributionMode = 'random'; 
+
+    // --- 擬似乱数生成器 ---
+    function xorshift(seed) {
+        let x = seed;
+        return function() {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            return Math.abs(x);
+        };
+    }
+
+    function init(seed = null) {
+        for(let y=0; y<ROWS; y++) {
+            grid[y] = [];
+            for(let x=0; x<COLS; x++) {
+                grid[y][x] = 0;
+            }
+        }
+        
+        if (seed === null) {
+            currentSeed = Math.floor(Math.random() * 0xFFFFFFFF);
+        } else {
+            currentSeed = seed;
+        }
+
+        generatePuyoSequence(currentSeed);
+        turnIndex = 0;
+        moveLog = [];
+
+        chainCount = 0;
+        score = 0;
+        statusEl.textContent = "Ready";
+        isAnimating = false;
+        isGameOver = false;
+        
+        // モードフラグのリセット
+        isResponsePractice = false;
+
+        historyStack = [];
+        redoStack = [];
+        
+        spawnPuyo();
+        draw();
+    }
+
+    function generatePuyoSequence(seed) {
+        puyoSequence = [];
+        let rng = xorshift(seed);
+
+        if (distributionMode === 'random') {
+            for (let i = 0; i < 128; i++) {
+                puyoSequence.push({
+                    mainColor: (rng() % 4) + 1,
+                    subColor: (rng() % 4) + 1
+                });
+            }
+        } else {
+            let bigBag = [];
+            for(let loop=0; loop<4; loop++) { 
+                let bag = [];
+                let colors = [];
+                for(let c=1; c<=4; c++) {
+                    for(let k=0; k<16; k++) colors.push(c);
+                }
+                for (let i = colors.length - 1; i > 0; i--) {
+                    const j = rng() % (i + 1);
+                    [colors[i], colors[j]] = [colors[j], colors[i]];
+                }
+                for(let i=0; i<32; i++) {
+                    bigBag.push({
+                        mainColor: colors.pop(),
+                        subColor: colors.pop()
+                    });
+                }
+            }
+            puyoSequence = bigBag;
+        }
+    }
+
+    function getPuyoPair(index) {
+        return puyoSequence[index % 128];
+    }
+
+    function createCurrentState() {
+        return {
+            grid: JSON.parse(JSON.stringify(grid)),
+            activePuyo: JSON.parse(JSON.stringify(activePuyo)),
+            turnIndex: turnIndex,
+            moveLog: JSON.parse(JSON.stringify(moveLog)), 
+            chainCount: chainCount,
+            score: score
+        };
+    }
+
+    function saveState() {
+        redoStack = []; 
+        if (historyStack.length > 100) historyStack.shift();
+        historyStack.push(createCurrentState());
+    }
+
+    function undo() {
+        if (isAnimating || historyStack.length === 0) return;
+        
+        isGameOver = false;
+
+        redoStack.push(createCurrentState());
+        const state = historyStack.pop();
+        restoreState(state);
+        statusEl.textContent = "Undo";
+    }
+
+    function redo() {
+        if (isAnimating || redoStack.length === 0) return;
+        
+        isGameOver = false;
+
+        historyStack.push(createCurrentState());
+        const state = redoStack.pop();
+        restoreState(state);
+        statusEl.textContent = "Redo";
+    }
+
+    function restoreState(state) {
+        grid = state.grid;
+        activePuyo = state.activePuyo;
+        turnIndex = state.turnIndex;
+        moveLog = state.moveLog;
+        chainCount = state.chainCount;
+        score = state.score;
+        
+        nextPuyo = getPuyoPair(turnIndex + 1);
+        next2Puyo = getPuyoPair(turnIndex + 2);
+        
+        draw();
+    }
+
+    function spawnPuyo() {
+        const currentData = getPuyoPair(turnIndex);
+        nextPuyo = getPuyoPair(turnIndex + 1);
+        next2Puyo = getPuyoPair(turnIndex + 2);
+
+        activePuyo = {
+            x: 2,
+            y: 1, 
+            rot: 0, 
+            mainColor: currentData.mainColor,
+            subColor: currentData.subColor
+        };
+
+        saveState();
+
+        if (grid[1][2] !== 0) {
+            statusEl.textContent = "Game Over";
+            isGameOver = true;
+        }
+    }
+
+    function draw() {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // --- メインフィールド ---
+        for(let y=0; y<ROWS; y++) {
+            for(let x=0; x<COLS; x++) {
+                if(grid[y][x] !== 0) {
+                    drawBlock(x, y, COLORS[grid[y][x]]);
+                }
+            }
+        }
+
+        // 操作ぷよ
+        if(activePuyo && !isAnimating) {
+            let ghostY = activePuyo.y;
+            while (isValid(activePuyo.x, ghostY + 1, activePuyo.rot)) {
+                ghostY++;
+            }
+            if (ghostY > activePuyo.y) {
+                 drawPuyoSet(activePuyo.x, ghostY, activePuyo.rot, activePuyo.mainColor, activePuyo.subColor, 0.3);
+            }
+            drawPuyoSet(activePuyo.x, activePuyo.y, activePuyo.rot, activePuyo.mainColor, activePuyo.subColor, 1.0);
+        }
+
+        // 罫線
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 1;
+        for(let y=0; y<=ROWS; y++) {
+            ctx.beginPath(); ctx.moveTo(0, y*BLOCK_SIZE); ctx.lineTo(COLS*BLOCK_SIZE, y*BLOCK_SIZE); ctx.stroke();
+        }
+        for(let x=0; x<=COLS; x++) {
+            ctx.beginPath(); ctx.moveTo(x*BLOCK_SIZE, 0); ctx.lineTo(x*BLOCK_SIZE, canvas.height); ctx.stroke();
+        }
+        // 13段目(index 0)と12段目(index 1)の境目を強調表示
+        ctx.strokeStyle = '#d32f2f';
+        ctx.beginPath(); ctx.moveTo(0, BLOCK_SIZE); ctx.lineTo(COLS*BLOCK_SIZE, BLOCK_SIZE); ctx.stroke();
+
+        // --- サイドバー ---
+        const sidebarX = COLS * BLOCK_SIZE;
+        ctx.fillStyle = '#1a1a1a';
+        ctx.fillRect(sidebarX, 0, SIDEBAR_WIDTH, canvas.height);
+        
+        ctx.fillStyle = '#fff';
+        ctx.font = "12px Arial";
+        ctx.textAlign = "center";
+
+        // 手数表示
+        ctx.fillStyle = '#aaa';
+        ctx.fillText("TURN", sidebarX + SIDEBAR_WIDTH/2, 25);
+        ctx.fillStyle = '#fff';
+        ctx.font = "16px Arial";
+        ctx.fillText(turnIndex + 1, sidebarX + SIDEBAR_WIDTH/2, 45);
+
+        // NEXT
+        ctx.fillStyle = '#fff';
+        ctx.font = "12px Arial";
+        ctx.fillText("NEXT", sidebarX + SIDEBAR_WIDTH/2, 80);
+        if (nextPuyo) {
+            drawPreviewPuyo(sidebarX + SIDEBAR_WIDTH/2, 100, nextPuyo.subColor);
+            drawPreviewPuyo(sidebarX + SIDEBAR_WIDTH/2, 100 + BLOCK_SIZE, nextPuyo.mainColor);
+        }
+
+        // NEXT 2
+        ctx.fillText("NEXT 2", sidebarX + SIDEBAR_WIDTH/2, 180);
+        if (next2Puyo) {
+            drawPreviewPuyo(sidebarX + SIDEBAR_WIDTH/2, 200, next2Puyo.subColor);
+            drawPreviewPuyo(sidebarX + SIDEBAR_WIDTH/2, 200 + BLOCK_SIZE, next2Puyo.mainColor);
+        }
+        
+        // スコア表示
+        ctx.fillStyle = '#aaa';
+        ctx.fillText("SCORE", sidebarX + SIDEBAR_WIDTH/2, 280);
+        ctx.fillStyle = '#fff';
+        ctx.font = "14px Arial";
+        ctx.fillText(score, sidebarX + SIDEBAR_WIDTH/2, 300);
+        
+        ctx.strokeStyle = '#555';
+        ctx.beginPath(); ctx.moveTo(sidebarX, 0); ctx.lineTo(sidebarX, canvas.height); ctx.stroke();
+    }
+
+    function drawPuyoSet(x, y, rot, mainC, subC, alpha) {
+        ctx.globalAlpha = alpha;
+        let axisX = x;
+        let axisY = y;
+        let subX = axisX;
+        let subY = axisY;
+
+        if(rot === 0) subY -= 1;
+        if(rot === 1) subX += 1;
+        if(rot === 2) subY += 1;
+        if(rot === 3) subX -= 1;
+
+        drawBlock(axisX, axisY, COLORS[mainC]);
+        if(subY >= 0) drawBlock(subX, subY, COLORS[subC]);
+        ctx.globalAlpha = 1.0;
+    }
+
+    function drawBlock(x, y, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        let px = x * BLOCK_SIZE + BLOCK_SIZE/2;
+        let py = y * BLOCK_SIZE + BLOCK_SIZE/2;
+        ctx.arc(px, py, BLOCK_SIZE/2 - 2, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.beginPath();
+        ctx.arc(px - 4, py - 4, 4, 0, Math.PI*2);
+        ctx.fill();
+    }
+
+    function drawPreviewPuyo(cx, cy, colorIndex) {
+        ctx.fillStyle = COLORS[colorIndex];
+        ctx.beginPath();
+        ctx.arc(cx, cy, BLOCK_SIZE/2 - 2, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.beginPath();
+        ctx.arc(cx - 4, cy - 4, 4, 0, Math.PI*2);
+        ctx.fill();
+    }
+
+    function move(dx) {
+        if(isAnimating || isGameOver) return;
+        let nx = activePuyo.x + dx;
+        let ny = activePuyo.y; 
+        if (isValid(nx, ny, activePuyo.rot)) {
+            activePuyo.x = nx;
+            draw();
+        }
+    }
+
+    function hardDrop() {
+        if (isAnimating || isGameOver) return;
+        while (isValid(activePuyo.x, activePuyo.y + 1, activePuyo.rot)) {
+            activePuyo.y += 1;
+        }
+        placePuyo();
+    }
+
+    function rotateRight() {
+        if(isAnimating || isGameOver) return;
+        let newRot = (activePuyo.rot + 1) % 4;
+        tryRotate(newRot);
+    }
+
+    function rotateLeft() {
+        if(isAnimating || isGameOver) return;
+        let newRot = (activePuyo.rot + 3) % 4; 
+        tryRotate(newRot);
+    }
+
+    function tryRotate(newRot) {
+        let cx = activePuyo.x;
+        let cy = activePuyo.y;
+
+        if (isValid(cx, cy, newRot)) {
+            activePuyo.rot = newRot; draw(); return;
+        }
+
+        let kicks = [];
+        if (newRot === 2) { 
+            kicks = [[0, -1], [1, 0], [-1, 0]];
+        } else if (newRot === 1) { 
+            kicks = [[-1, 0], [0, -1], [1, 0]];
+        } else if (newRot === 3) { 
+            kicks = [[1, 0], [0, -1], [-1, 0]];
+        } else { 
+            kicks = [[1, 0], [-1, 0], [0, 1]];
+        }
+
+        for (let k of kicks) {
+            if (isValid(cx + k[0], cy + k[1], newRot)) {
+                activePuyo.x += k[0];
+                activePuyo.y += k[1];
+                activePuyo.rot = newRot;
+                draw();
+                return;
+            }
+        }
+    }
+
+    function isValid(x, y, rot) {
+        if (x < 0 || x >= COLS || y >= ROWS) return false;
+        if (y >= 0 && grid[y][x] !== 0) return false;
+        let subOffsets = [[0,-1], [1,0], [0,1], [-1,0]];
+        let off = subOffsets[rot];
+        let sx = x + off[0];
+        let sy = y + off[1];
+        if (sx < 0 || sx >= COLS || sy >= ROWS) return false;
+        if (sy >= 0 && grid[sy][sx] !== 0) return false;
+        return true;
+    }
+
+    function placePuyo() {
+        moveLog.push({x: activePuyo.x, rot: activePuyo.rot});
+
+        let axisX = activePuyo.x;
+        let axisY = activePuyo.y;
+        let subOffsets = [[0,-1], [1,0], [0,1], [-1,0]];
+        let off = subOffsets[activePuyo.rot];
+        let subX = axisX + off[0];
+        let subY = axisY + off[1];
+
+        if(axisY >= 0) grid[axisY][axisX] = activePuyo.mainColor;
+        if(subY >= 0) grid[subY][subX] = activePuyo.subColor;
+
+        isAnimating = true;
+        activePuyo = null;
+        
+        // --- 対応練習モードのロジック ---
+        if (isResponsePractice) {
+            // 5%の確率で課題を出題
+            if (Math.random() < 0.05) {
+                const targetChain = Math.floor(Math.random() * 10) + 1;
+                // アラートで通知（ユーザーに気づかせるため）
+                alert(`【対応練習】\n敵から${targetChain}連鎖が来ます！\n${targetChain}連鎖以上で対応してください！`);
+                statusEl.textContent = `課題: ${targetChain}連鎖以上打て！`;
+            }
+        }
+        // ------------------------------
+        
+        turnIndex++; 
+
+        draw();
+        setTimeout(applyGravity, 200);
+    }
+
+    function applyGravity() {
+        let moved = false;
+        for (let x = 0; x < COLS; x++) {
+            for (let y = ROWS - 2; y >= 0; y--) {
+                if (grid[y][x] !== 0 && grid[y+1][x] === 0) {
+                    let dropY = y;
+                    while(dropY + 1 < ROWS && grid[dropY+1][x] === 0) {
+                        grid[dropY+1][x] = grid[dropY][x];
+                        grid[dropY][x] = 0;
+                        dropY++;
+                        moved = true;
+                    }
+                }
+            }
+        }
+        draw();
+        if (moved) {
+            setTimeout(applyGravity, 200);
+        } else {
+            checkMatches();
+        }
+    }
+
+    function checkMatches() {
+        let visited = [];
+        for(let y=0; y<ROWS; y++) visited[y] = new Array(COLS).fill(false);
+        
+        let groups = [];
+        let groupsToRemove = [];
+
+        for (let y = 1; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+                if (grid[y][x] !== 0 && !visited[y][x]) {
+                    let color = grid[y][x];
+                    let groupCoords = [];
+                    floodFill(x, y, color, visited, groupCoords);
+                    if (groupCoords.length >= 4) {
+                        groups.push({color: color, coords: groupCoords});
+                        groupsToRemove = groupsToRemove.concat(groupCoords);
+                    }
+                }
+            }
+        }
+
+        if (groups.length > 0) {
+            chainCount++;
+            
+            let totalCleared = groupsToRemove.length;
+            let chainBonus = CHAIN_BONUS_TABLE[Math.min(chainCount - 1, CHAIN_BONUS_TABLE.length - 1)] || 0;
+            
+            let connectivityBonusTotal = 0;
+            let uniqueColors = new Set();
+            
+            for(let g of groups) {
+                connectivityBonusTotal += getGroupBonus(g.coords.length);
+                uniqueColors.add(g.color);
+            }
+            
+            let colorBonus = COLOR_BONUS_TABLE[Math.min(uniqueColors.size, 5)] || 0;
+            
+            let totalBonus = chainBonus + connectivityBonusTotal + colorBonus;
+            if (totalBonus === 0) totalBonus = 1; 
+            
+            let stepScore = totalCleared * totalBonus * 10;
+            score += stepScore;
+            
+            // 対応練習時のステータス維持も考慮して表示
+            if (statusEl.textContent.startsWith("課題")) {
+                 // 課題表示中は連鎖数を追記する形にするか、あるいは連鎖中は連鎖表示を優先するか
+                 // ここでは連鎖表示を優先
+                 statusEl.textContent = chainCount + " 連鎖! (" + stepScore + ")";
+            } else {
+                 statusEl.textContent = chainCount + " 連鎖! (" + stepScore + ")";
+            }
+            
+            groupsToRemove.forEach(p => grid[p.y][p.x] = 0);
+            draw();
+            setTimeout(applyGravity, 400);
+        } else {
+            isAnimating = false;
+            chainCount = 0;
+            spawnPuyo();
+            draw();
+        }
+    }
+
+    function floodFill(x, y, color, visited, group) {
+        if (x < 0 || x >= COLS || y < 1 || y >= ROWS) return;
+        if (visited[y][x] || grid[y][x] !== color) return;
+        visited[y][x] = true;
+        group.push({x: x, y: y});
+        floodFill(x+1, y, color, visited, group);
+        floodFill(x-1, y, color, visited, group);
+        floodFill(x, y+1, color, visited, group);
+        floodFill(x, y-1, color, visited, group);
+    }
+
+    const BASE_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    
+    function encodeMove(x, rot) {
+        return BASE_CHARS[x * 4 + rot];
+    }
+    
+    function decodeMove(char) {
+        const val = BASE_CHARS.indexOf(char);
+        if (val === -1) return null;
+        return {
+            x: Math.floor(val / 4),
+            rot: val % 4
+        };
+    }
+
+    function exportString() {
+        let seedHex = currentSeed.toString(16).toUpperCase().padStart(8, '0');
+        let moveStr = "";
+        for (let m of moveLog) {
+            moveStr += encodeMove(m.x, m.rot);
+        }
+        return seedHex + "-" + moveStr;
+    }
+
+    function importString(str) {
+        const parts = str.split('-');
+        if (parts.length < 1) return false;
+
+        const seedHex = parts[0];
+        const moveStr = parts[1] || "";
+
+        const seed = parseInt(seedHex, 16);
+        if (isNaN(seed)) return false;
+
+        init(seed);
+        replayMoves(moveStr);
+        return true;
+    }
+
+    function replayMoves(moveStr) {
+        isAnimating = true;
+
+        for (let i = 0; i < moveStr.length; i++) {
+            const m = decodeMove(moveStr[i]);
+            if (!m) continue;
+
+            activePuyo.x = m.x;
+            activePuyo.rot = m.rot;
+            
+            while (isValid(activePuyo.x, activePuyo.y + 1, activePuyo.rot)) {
+                activePuyo.y++;
+            }
+            fastPlace();
+        }
+        
+        isAnimating = false;
+        draw();
+        statusEl.textContent = "Imported";
+    }
+
+    function fastPlace() {
+        moveLog.push({x: activePuyo.x, rot: activePuyo.rot});
+        
+        let axisX = activePuyo.x;
+        let axisY = activePuyo.y;
+        let subOffsets = [[0,-1], [1,0], [0,1], [-1,0]];
+        let off = subOffsets[activePuyo.rot];
+        let subX = axisX + off[0];
+        let subY = axisY + off[1];
+
+        if(axisY >= 0) grid[axisY][axisX] = activePuyo.mainColor;
+        if(subY >= 0) grid[subY][subX] = activePuyo.subColor;
+        
+        activePuyo = null;
+        turnIndex++;
+
+        while(true) {
+            let moved = fastGravity();
+            if (!moved) {
+                let cleared = fastMatch();
+                if (!cleared) break; 
+            }
+        }
+        
+        const nextData = getPuyoPair(turnIndex);
+        activePuyo = {
+            x: 2, y: 1, rot: 0, 
+            mainColor: nextData.mainColor, 
+            subColor: nextData.subColor
+        };
+        nextPuyo = getPuyoPair(turnIndex + 1);
+        next2Puyo = getPuyoPair(turnIndex + 2);
+
+        saveState(); 
+    }
+
+    function fastGravity() {
+        let moved = false;
+        for (let x = 0; x < COLS; x++) {
+            for (let y = ROWS - 2; y >= 0; y--) {
+                if (grid[y][x] !== 0 && grid[y+1][x] === 0) {
+                    let dropY = y;
+                    while(dropY + 1 < ROWS && grid[dropY+1][x] === 0) {
+                        grid[dropY+1][x] = grid[dropY][x];
+                        grid[dropY][x] = 0;
+                        dropY++;
+                        moved = true;
+                    }
+                }
+            }
+        }
+        return moved;
+    }
+
+    function fastMatch() {
+        let visited = [];
+        for(let y=0; y<ROWS; y++) visited[y] = new Array(COLS).fill(false);
+        
+        let groups = [];
+        let groupsToRemove = [];
+
+        for (let y = 1; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+                if (grid[y][x] !== 0 && !visited[y][x]) {
+                    let color = grid[y][x];
+                    let groupCoords = [];
+                    floodFill(x, y, color, visited, groupCoords);
+                    if (groupCoords.length >= 4) {
+                        groups.push({color: color, coords: groupCoords});
+                        groupsToRemove = groupsToRemove.concat(groupCoords);
+                    }
+                }
+            }
+        }
+
+        if (groups.length > 0) {
+            chainCount++; 
+            
+            let totalCleared = groupsToRemove.length;
+            let chainBonus = CHAIN_BONUS_TABLE[Math.min(chainCount - 1, CHAIN_BONUS_TABLE.length - 1)] || 0;
+            
+            let connectivityBonusTotal = 0;
+            let uniqueColors = new Set();
+            
+            for(let g of groups) {
+                connectivityBonusTotal += getGroupBonus(g.coords.length);
+                uniqueColors.add(g.color);
+            }
+            
+            let colorBonus = COLOR_BONUS_TABLE[Math.min(uniqueColors.size, 5)] || 0;
+            
+            let totalBonus = chainBonus + connectivityBonusTotal + colorBonus;
+            if (totalBonus === 0) totalBonus = 1;
+            
+            score += totalCleared * totalBonus * 10;
+
+            groupsToRemove.forEach(p => grid[p.y][p.x] = 0);
+            return true;
+        } else {
+            chainCount = 0;
+        }
+        return false;
+    }
+
+    function setupBtn(id, action) {
+        const btn = document.getElementById(id);
+        const trigger = (e) => {
+            if (e.cancelable) e.preventDefault();
+            action();
+        };
+        btn.addEventListener('touchstart', trigger, {passive: false});
+        btn.addEventListener('click', action);
+    }
+
+    setupBtn('btn-left', () => move(-1));
+    setupBtn('btn-right', () => move(1));
+    setupBtn('btn-down', () => hardDrop());
+    
+    setupBtn('btn-rot-cw', () => rotateRight());  
+    setupBtn('btn-rot-ccw', () => rotateLeft()); 
+    
+    setupBtn('btn-undo', () => undo());
+    setupBtn('btn-redo', () => redo()); 
+
+    // --- メニュー操作関連 ---
+    const menuOverlay = document.getElementById('menu-overlay');
+    const viewMain = document.getElementById('menu-view-main');
+    const viewColor = document.getElementById('menu-view-color');
+    const viewEdit = document.getElementById('menu-view-edit');
+    const viewPractice = document.getElementById('menu-view-practice'); 
+    
+    document.getElementById('btn-menu-open').addEventListener('click', () => {
+        menuOverlay.classList.add('visible');
+        showMainView();
+    });
+    document.getElementById('btn-menu-close').addEventListener('click', () => {
+        menuOverlay.classList.remove('visible');
+    });
+    menuOverlay.addEventListener('click', (e) => {
+        if (e.target === menuOverlay) menuOverlay.classList.remove('visible');
+    });
+
+    window.showMainView = function() {
+        viewMain.classList.add('active');
+        viewColor.classList.remove('active');
+        viewEdit.classList.remove('active');
+        viewPractice.classList.remove('active'); 
+    };
+    window.showColorView = function() {
+        viewMain.classList.remove('active');
+        viewColor.classList.add('active');
+        viewEdit.classList.remove('active');
+        viewPractice.classList.remove('active');
+    };
+    window.showEditView = function() {
+        viewMain.classList.remove('active');
+        viewColor.classList.remove('active');
+        viewEdit.classList.add('active');
+        viewPractice.classList.remove('active');
+        document.getElementById('io-text-export').value = exportString();
+    }
+    window.showPracticeView = function() {
+        viewMain.classList.remove('active');
+        viewColor.classList.remove('active');
+        viewEdit.classList.remove('active');
+        viewPractice.classList.add('active');
+    }
+
+    document.getElementById('btn-menu-color').addEventListener('click', showColorView);
+    document.getElementById('btn-menu-edit').addEventListener('click', showEditView);
+    document.getElementById('btn-menu-practice').addEventListener('click', showPracticeView); 
+
+    // --- 練習モードボタン ---
+    // 対応練習
+    document.getElementById('btn-practice-response').addEventListener('click', () => {
+        if(confirm('対応練習モードを開始しますか？\n（通常モードに戻るにはリセットしてください）')) {
+            init(null); // リセット
+            isResponsePractice = true; // モード有効化
+            menuOverlay.classList.remove('visible');
+            statusEl.textContent = "対応練習スタート";
+        }
+    });
+
+    for(let i=2; i<=6; i++) {
+        document.getElementById(`btn-practice-${i}`).addEventListener('click', () => {
+            alert(`仮 ${i} が押されました（機能未実装）`);
+        });
+    }
+
+
+    document.getElementById('btn-exec-import').addEventListener('click', () => {
+        const val = document.getElementById('io-text-import').value.trim();
+        if(!val) return;
+        
+        if (importString(val)) {
+            alert("インポートしました");
+            menuOverlay.classList.remove('visible');
+        } else {
+            alert("コードの形式が正しくありません");
+        }
+    });
+    
+    document.getElementById('btn-exec-export').addEventListener('click', () => {
+        const str = exportString();
+        document.getElementById('io-text-export').value = str;
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(str).then(() => {
+                alert("クリップボードにコピーしました");
+            });
+        }
+    });
+
+    document.getElementById('btn-menu-reset').addEventListener('click', () => {
+        if(confirm('フィールドを初期化しますか？')) {
+            init(null);
+            menuOverlay.classList.remove('visible'); 
+        }
+    });
+
+    const btnModeRandom = document.getElementById('btn-mode-random');
+    const btnModeBag = document.getElementById('btn-mode-bag');
+
+    function setDistributionMode(mode) {
+        distributionMode = mode;
+        if (mode === 'random') {
+            btnModeRandom.classList.add('selected');
+            btnModeBag.classList.remove('selected');
+        } else {
+            btnModeRandom.classList.remove('selected');
+            btnModeBag.classList.add('selected');
+        }
+        init(null);
+    }
+
+    btnModeRandom.addEventListener('click', () => setDistributionMode('random'));
+    btnModeBag.addEventListener('click', () => setDistributionMode('equal32'));
+
+    init();
+
+</script>
+</body>
+</html>
